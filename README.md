@@ -1,4 +1,4 @@
-# Grok for Garmin
+# GrokTalk
 
 A Connect IQ watch app that sends typed or spoken prompts to Grok with your own xAI API key.
 
@@ -20,7 +20,7 @@ The phone's Garmin Connect app has to be running, or the watch has to be on Wi-F
 - Recording stops at about 8 seconds or 18 KB so the clip can cross the phone link. Speak one short question.
 - Answers are capped (default 120 tokens, hard ceiling 400). A long reply is dropped by the watch link before it can be shown. The screen asks you to shorten the question.
 - The app uses the Chat Completions endpoint (`/v1/chat/completions`) because its JSON is small enough for the watch. The newer Responses API returns a payload that is too large.
-- The app cannot listen in the background. The microphone runs only while Grok is the open app and you chose Speak.
+- The app cannot listen in the background. The microphone runs only while GrokTalk is the open app and you chose Speak.
 - Each watch needs its own build. A `.prg` made for one model will not install on another.
 
 ## 1. Get an API key
@@ -59,14 +59,14 @@ The simulator has no real microphone. Type a prompt there. Voice has to be tried
 
 1. On the watch, enable developer mode if a sideload is rejected. On many models that is Settings > System > About, then tap the software version until developer mode turns on.
 2. Plug the watch in so the `GARMIN` drive appears.
-3. Copy `bin\<device>\Grok.prg` to `GARMIN\APPS\`.
-4. Eject the watch. Grok shows up in the app list.
+3. Copy `bin\<device>\GrokTalk.prg` to `GARMIN\APPS\`.
+4. Eject the watch. GrokTalk shows up in the app list.
 
 ## 5. Enter the key
 
 The phone keyboard is the comfortable way to paste a long key:
 
-1. Open Garmin Connect on the phone, select the watch, then Connect IQ settings for Grok.
+1. Open Garmin Connect on the phone, select the watch, then Connect IQ settings for GrokTalk.
 2. Paste the key into **Grok API key**.
 3. Sync the watch.
 

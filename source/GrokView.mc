@@ -136,7 +136,7 @@ class GrokView extends WatchUi.View {
     }
 
     function openMenu() {
-        var menu = new WatchUi.Menu2({:title => "Grok"});
+        var menu = new WatchUi.Menu2({:title => "GrokTalk"});
         menu.addItem(new WatchUi.MenuItem("Type", "Keyboard", :type, null));
         menu.addItem(new WatchUi.MenuItem("Speak", "Microphone", :speak, null));
         menu.addItem(new WatchUi.MenuItem("New chat", "Clear history", :clear, null));
@@ -205,7 +205,7 @@ class GrokView extends WatchUi.View {
         dc.fillRectangle(0, 0, width, headerH);
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(margin, headerTextY, font, "GROK", Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(margin, headerTextY, font, "GrokTalk", Graphics.TEXT_JUSTIFY_LEFT);
 
         var statusColor = Graphics.COLOR_LT_GRAY;
         if (tone == 1) {

@@ -80,7 +80,7 @@ if (-not (Test-Path $key)) {
 New-Item -ItemType Directory -Force -Path (Join-Path $PSScriptRoot "bin") | Out-Null
 
 if ($Export) {
-    $out = Join-Path $PSScriptRoot "bin\Grok.iq"
+    $out = Join-Path $PSScriptRoot "bin\GrokTalk.iq"
     & $monkeyc -f monkey.jungle -o $out -y $key -e -w
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Write-Host "Package: $out"
@@ -89,12 +89,12 @@ if ($Export) {
 
 $outDir = Join-Path $PSScriptRoot "bin\$Device"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$out = Join-Path $outDir "Grok.prg"
+$out = Join-Path $outDir "GrokTalk.prg"
 & $monkeyc -f monkey.jungle -o $out -y $key -d $Device -w
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "Built $out"
-Write-Host "Sideload: copy Grok.prg to GARMIN\APPS\ on the watch."
+Write-Host "Sideload: copy GrokTalk.prg to GARMIN\APPS\ on the watch."
 Write-Host "This build is for '$Device'. For another watch: .\build.ps1 -Device <id>"
 Write-Host "Device ids: .\build.ps1 -ListDevices"
 

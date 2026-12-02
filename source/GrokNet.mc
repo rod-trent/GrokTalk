@@ -280,7 +280,7 @@ class GrokSession {
             cancelVoice();
         }
         if (!hasKey()) {
-            view.showError("Add your Grok API key.\n\nMENU > API key, or Garmin Connect > device > Connect IQ > Grok.");
+            view.showError("Add your Grok API key.\n\nMENU > API key, or Garmin Connect > device > Connect IQ > GrokTalk.");
             return;
         }
         if (busy) {
