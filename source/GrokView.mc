@@ -20,10 +20,16 @@ class GrokView extends WatchUi.View {
     var restored;
     var pickerOpen;
     var speaking;
+    var hearLevel;
+    var hearPhase;
+    var hearTimer;
 
     function initialize() {
         View.initialize();
         speaking = false;
+        hearLevel = 0;
+        hearPhase = 0;
+        hearTimer = null;
         session = new GrokSession(self);
         status = "Ready";
         tone = 0;
@@ -161,6 +167,49 @@ class GrokView extends WatchUi.View {
         WatchUi.pushView(menu, new GrokMenuDelegate(self), WatchUi.SLIDE_IMMEDIATE);
     }
 
+    function noteAudio(level) {
+        hearLevel = level;
+        if (!listening) {
+            return;
+        }
+        if (level >= 2) {
+            setStatus("Hearing you", 2);
+        } else {
+            setStatus("Listening", 2);
+        }
+    }
+
+    function startHearPulse() {
+        hearLevel = 1;
+        hearPhase = 0;
+        if (hearTimer == null) {
+            hearTimer = new Timer.Timer();
+            hearTimer.start(method(:onHearPulse), 300, true);
+        }
+        noteAudio(1);
+    }
+
+    function onHearPulse() {
+        if (!listening) {
+            stopHearPulse();
+            return;
+        }
+        hearPhase += 1;
+        if (hearPhase > 2) {
+            hearPhase = 0;
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function stopHearPulse() {
+        if (hearTimer != null) {
+            hearTimer.stop();
+            hearTimer = null;
+        }
+        hearLevel = 0;
+        hearPhase = 0;
+    }
+
     function setStatus(text, nextTone) {
         status = text;
         tone = nextTone;
@@ -273,6 +322,18 @@ class GrokView extends WatchUi.View {
             index += 1;
         }
 
+        if (listening) {
+            var barH = lineH * 2;
+            if (barH < 28) {
+                barH = 28;
+            }
+            var barY = y + 8;
+            if (barY + barH > contentBottom) {
+                barY = contentTop;
+            }
+            drawLevel(dc, width / 2, barY, barH, hearLevel, hearPhase);
+        }
+
         var hint = round ? "START type   Hold UP" : "START type   MENU";
         if (!session.hasKey()) {
             hint = "Then sync this watch";
@@ -285,6 +346,38 @@ class GrokView extends WatchUi.View {
         }
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(width / 2, contentBottom, font, fitLine(dc, hint, font, textWidth), Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    function drawLevel(dc, cx, y, height, level, phase) {
+        var count = 5;
+        var gap = 8;
+        var barW = 12;
+        var total = (count * barW) + ((count - 1) * gap);
+        var x = cx - (total / 2);
+        if (level < 1) {
+            level = 1;
+        }
+        for (var i = 0; i < count; i += 1) {
+            var active = i < level;
+            var h = 6;
+            if (active) {
+                h = height * (i + 2) / (count + 1);
+            }
+            if (level < 2 && i == phase) {
+                h = height / 3;
+                active = true;
+            }
+            if (h < 4) {
+                h = 4;
+            }
+            var color = Graphics.COLOR_DK_GRAY;
+            if (active) {
+                color = level >= 2 ? Graphics.COLOR_GREEN : Graphics.COLOR_BLUE;
+            }
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x, y + height - h, barW, h);
+            x += barW + gap;
+        }
     }
 
     function fitLine(dc, text, font, maxWidth) {

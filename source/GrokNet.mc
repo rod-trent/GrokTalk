@@ -124,6 +124,7 @@ class GrokSession {
     var speechAudio;
     var speechHeard;
     var speechHooked;
+    var lastSamples;
 
     function initialize(owner) {
         view = owner;
@@ -136,6 +137,7 @@ class GrokSession {
         speechAudio = null;
         speechHeard = false;
         speechHooked = false;
+        lastSamples = null;
         pendingUser = "";
         listening = false;
         sendWhenComplete = false;
@@ -581,18 +583,21 @@ class GrokSession {
             }
             captureReady = true;
             audio = new [0]b;
+            lastSamples = null;
             sendWhenComplete = false;
             listening = true;
             view.listening = true;
             view.promptText = "";
-            view.setStatus("Listening", 2);
-            view.showAnswer("Speak now.\n\nSTART sends.\nBACK cancels.");
+            view.noteAudio(1);
+            view.showAnswer("Speak now.");
+            view.startHearPulse();
             Audio.Capture.start();
             listenTimer = new Timer.Timer();
             listenTimer.start(method(:onListenTimeout), 8000, false);
         } catch (ex) {
             listening = false;
             view.listening = false;
+            view.stopHearPulse();
             sendWhenComplete = false;
             System.println(ex);
             if (captureReady) {
@@ -618,6 +623,7 @@ class GrokSession {
         }
         listening = false;
         view.listening = false;
+        view.stopHearPulse();
         sendWhenComplete = true;
         stopTimer();
         listenTimer = new Timer.Timer();
@@ -640,6 +646,7 @@ class GrokSession {
         }
         listening = false;
         view.listening = false;
+        view.stopHearPulse();
         sendWhenComplete = false;
         stopTimer();
         try {
@@ -650,6 +657,7 @@ class GrokSession {
             System.println(ex);
         }
         audio = null;
+        lastSamples = null;
         view.setStatus("Ready", 0);
         view.showAnswer("Voice canceled.");
     }
@@ -671,16 +679,57 @@ class GrokSession {
             return;
         }
         audio.addAll(audioData);
-        var kb = audio.size() / 1024;
-        view.setStatus("Listening " + kb + "KB", 2);
+        view.noteAudio(voiceLevel(audioData));
         if (audio.size() >= GrokSession.AUDIO_CAP) {
             finishVoice();
         }
     }
 
+    function voiceLevel(chunk) {
+        if (!(chunk instanceof ByteArray) || chunk.size() == 0) {
+            return 1;
+        }
+        var step = chunk.size() / 48;
+        if (step < 1) {
+            step = 1;
+        }
+        var samples = [];
+        for (var i = 0; i < chunk.size() && samples.size() < 48; i += step) {
+            samples.add(chunk[i]);
+        }
+        if (!(lastSamples instanceof Array) || lastSamples.size() != samples.size()) {
+            lastSamples = samples;
+            return 1;
+        }
+        var diff = 0;
+        for (var j = 0; j < samples.size(); j += 1) {
+            var delta = samples[j] - lastSamples[j];
+            if (delta < 0) {
+                delta = 0 - delta;
+            }
+            diff += delta;
+        }
+        lastSamples = samples;
+        var avg = diff / samples.size();
+        if (avg < 4) {
+            return 1;
+        }
+        if (avg < 10) {
+            return 2;
+        }
+        if (avg < 18) {
+            return 3;
+        }
+        if (avg < 30) {
+            return 4;
+        }
+        return 5;
+    }
+
     function onError(error) {
         listening = false;
         view.listening = false;
+        view.stopHearPulse();
         sendWhenComplete = false;
         stopTimer();
         System.println("capture " + error);
