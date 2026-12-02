@@ -1,11 +1,11 @@
 import Toybox.Activity;
 import Toybox.ActivityMonitor;
 import Toybox.Application;
+import Toybox.Lang;
 import Toybox.SensorHistory;
 import Toybox.UserProfile;
 
 // Compact snapshot of what this watch can see. Full Garmin Connect history is not available here.
-(:background)
 class GrokToday {
 
     static function line() {
@@ -154,7 +154,6 @@ class GrokToday {
 
 }
 
-(:background)
 class GrokKeys {
 
     static function current() {

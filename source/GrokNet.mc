@@ -8,7 +8,6 @@ import Toybox.Timer;
 // Chat Completions is used on purpose. The Responses API JSON is large
 // enough to exceed the watch-to-phone size limit on a short answer.
 
-(:glance :background)
 class JsonUtil {
 
     static function trim(text) {
@@ -422,7 +421,6 @@ class GrokSession {
         Application.Storage.setValue("history", turns);
         Application.Storage.setValue("lastPrompt", JsonUtil.clip(userText, 180));
         Application.Storage.setValue("lastAnswer", JsonUtil.clip(reply, 500));
-        GrokFace.publish(reply);
     }
 
     function askToday(text) {

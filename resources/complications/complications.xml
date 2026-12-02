@@ -1,9 +1,0 @@
-<complications xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
-    <complication id="0" access="public"
-                  longLabel="@Strings.CompLong"
-                  shortLabel="@Strings.CompShort"
-                  icon="@Drawables.CompIcon"
-                  glancePreview="true">
-        <faceIt defaultText="@Strings.CompShort" />
-    </complication>
-</complications>

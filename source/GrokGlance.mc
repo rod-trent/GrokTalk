@@ -1,9 +1,9 @@
 import Toybox.Application;
 import Toybox.Complications;
 import Toybox.Graphics;
+import Toybox.Lang;
 import Toybox.WatchUi;
 
-(:glance)
 class GrokGlance extends WatchUi.GlanceView {
 
     function initialize() {
@@ -42,7 +42,6 @@ class GrokGlance extends WatchUi.GlanceView {
 
 }
 
-(:background)
 class GrokFace {
 
     static function publish(text) {

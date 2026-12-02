@@ -1,8 +1,8 @@
 import Toybox.Application;
 import Toybox.Communications;
+import Toybox.Lang;
 import Toybox.System;
 
-(:background)
 class GrokService extends System.ServiceDelegate {
 
     function initialize() {

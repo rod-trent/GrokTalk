@@ -9,8 +9,6 @@ The key stays in the watch app settings. Nothing in this project contains a key.
 - Type a prompt with the watch keyboard (`START`, or hold UP > Type).
 - Speak a prompt (`hold UP` > Speak). The watch shows a meter while it hears you, transcribes the clip, then answers. The opening sentence plays on the speaker, then the watch listens once more for a follow-up.
 - Ask about today from the menu: Recovery, Last activity, Eat, Today's effort, or Ask about today. Those prompts include steps, distance, calories, floors, active minutes, stress, respiration, recovery time, heart rate, Body Battery, and your latest activities.
-- Read the last answer in the glance loop, or place the GrokTalk complication on a watch face.
-- After a workout is saved, the watch requests a two-sentence debrief when it can reach the phone or Wi-Fi.
 - Read the answer on the watch. UP/DOWN or a swipe scrolls it.
 - Hold UP > New chat clears the conversation.
 
