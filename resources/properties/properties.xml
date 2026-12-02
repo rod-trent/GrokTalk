@@ -1,0 +1,8 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <property id="apiKey" type="string"></property>
+    <property id="model" type="string">grok-4.7</property>
+    <property id="systemPrompt" type="string">You are Grok on a wristwatch. Be direct and useful.</property>
+    <property id="maxTokens" type="number">120</property>
+    <property id="reasoning" type="number">1</property>
+    <property id="language" type="string">en</property>
+</properties>

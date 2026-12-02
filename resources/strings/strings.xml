@@ -1,0 +1,15 @@
+<strings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <string id="AppName">Grok</string>
+    <string id="ApiKeyTitle">Grok API key</string>
+    <string id="ApiKeyPrompt">Paste your xAI API key</string>
+    <string id="SystemPromptTitle">Instructions</string>
+    <string id="SystemPromptPrompt">How Grok should answer</string>
+    <string id="MaxTokensTitle">Max tokens</string>
+    <string id="MaxTokensPrompt">40 to 400. Smaller replies fit the watch.</string>
+    <string id="ReasoningTitle">Reasoning</string>
+    <string id="ReasoningOff">Off</string>
+    <string id="ReasoningLow">Low</string>
+    <string id="ReasoningMedium">Medium</string>
+    <string id="LanguageTitle">Speech language</string>
+    <string id="LanguagePrompt">Code such as en, es, fr, de</string>
+</strings>

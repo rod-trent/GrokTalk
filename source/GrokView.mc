@@ -1,0 +1,375 @@
+import Toybox.Graphics;
+import Toybox.System;
+import Toybox.Timer;
+import Toybox.WatchUi;
+
+class GrokView extends WatchUi.View {
+
+    var session;
+    var status;
+    var tone;
+    var answer;
+    var promptText;
+    var listening;
+    var scroll;
+    var lines;
+    var lineSource;
+    var lineWidth;
+    var pendingAction;
+    var actionTimer;
+    var restored;
+    var pickerOpen;
+
+    function initialize() {
+        View.initialize();
+        session = new GrokSession(self);
+        status = "Ready";
+        tone = 0;
+        answer = "Uses your xAI API key.\n\nSTART types a prompt.\nMENU speaks, or sets the key.";
+        promptText = "";
+        listening = false;
+        scroll = 0;
+        lines = [];
+        lineSource = null;
+        lineWidth = 0;
+        pendingAction = null;
+        actionTimer = null;
+        restored = false;
+        pickerOpen = false;
+    }
+
+    function onShow() {
+        if (!restored) {
+            restored = true;
+            if (!session.restoreLast() && !session.hasKey()) {
+                showAnswer("Add your Grok API key.\n\nMENU > API key on the watch,\nor paste it in Garmin Connect\nunder Connect IQ settings.");
+            }
+        }
+        if (pendingAction != null && actionTimer == null) {
+            actionTimer = new Timer.Timer();
+            actionTimer.start(method(:runPending), 100, false);
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function runPending() {
+        var action = pendingAction;
+        pendingAction = null;
+        actionTimer = null;
+        if (action == null) {
+            return;
+        }
+        if (action == :type) {
+            openPromptPicker();
+        } else if (action == :speak) {
+            session.startVoice();
+        } else if (action == :key) {
+            openKeyPicker();
+        } else if (action == :model) {
+            openModelPicker();
+        }
+    }
+
+    function openPromptPicker() {
+        if (pickerOpen) {
+            return;
+        }
+        pickerOpen = true;
+        var seed = promptText;
+        if (seed == null) {
+            seed = "";
+        }
+        if (seed.length() > 80) {
+            seed = seed.substring(0, 80);
+        }
+        WatchUi.pushView(
+            new WatchUi.TextPicker(seed),
+            new GrokTextDelegate(self, 0),
+            WatchUi.SLIDE_IMMEDIATE
+        );
+    }
+
+    function openKeyPicker() {
+        if (pickerOpen) {
+            return;
+        }
+        pickerOpen = true;
+        setStatus("Enter API key", 0);
+        WatchUi.pushView(
+            new WatchUi.TextPicker(""),
+            new GrokTextDelegate(self, 1),
+            WatchUi.SLIDE_IMMEDIATE
+        );
+    }
+
+    function openModelPicker() {
+        if (pickerOpen) {
+            return;
+        }
+        pickerOpen = true;
+        WatchUi.pushView(
+            new WatchUi.TextPicker(session.model()),
+            new GrokTextDelegate(self, 2),
+            WatchUi.SLIDE_IMMEDIATE
+        );
+    }
+
+    function onPickerCancel() {
+        pickerOpen = false;
+    }
+
+    function onText(mode, text, changed) {
+        pickerOpen = false;
+        if (mode == 1) {
+            session.saveApiKey(text);
+            WatchUi.requestUpdate();
+            return;
+        }
+        if (mode == 2) {
+            session.saveModel(text);
+            WatchUi.requestUpdate();
+            return;
+        }
+        if (changed || (text instanceof String && text.length() > 0)) {
+            session.ask(text);
+        }
+    }
+
+    function openMenu() {
+        var menu = new WatchUi.Menu2({:title => "Grok"});
+        menu.addItem(new WatchUi.MenuItem("Type", "Keyboard", :type, null));
+        menu.addItem(new WatchUi.MenuItem("Speak", "Microphone", :speak, null));
+        menu.addItem(new WatchUi.MenuItem("New chat", "Clear history", :clear, null));
+        menu.addItem(new WatchUi.MenuItem("API key", session.keyHint(), :key, null));
+        menu.addItem(new WatchUi.MenuItem("Model", session.model(), :model, null));
+        WatchUi.pushView(menu, new GrokMenuDelegate(self), WatchUi.SLIDE_IMMEDIATE);
+    }
+
+    function setStatus(text, nextTone) {
+        status = text;
+        tone = nextTone;
+        WatchUi.requestUpdate();
+    }
+
+    function showAnswer(text) {
+        if (!(text instanceof String)) {
+            text = "";
+        }
+        answer = text;
+        scroll = 0;
+        lines = [];
+        lineSource = null;
+        WatchUi.requestUpdate();
+    }
+
+    function showError(text) {
+        setStatus("Error", 3);
+        showAnswer(text);
+    }
+
+    function scrollBy(delta) {
+        scroll += delta;
+        if (scroll < 0) {
+            scroll = 0;
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function onUpdate(dc) {
+        var width = dc.getWidth();
+        var height = dc.getHeight();
+        var margin = 8;
+        var round = false;
+        var device = System.getDeviceSettings();
+        if (device.screenShape == System.SCREEN_SHAPE_ROUND || device.screenShape == System.SCREEN_SHAPE_SEMI_ROUND) {
+            round = true;
+            margin = width / 8;
+        }
+        var font = Graphics.FONT_TINY;
+        var lineH = dc.getFontHeight(font);
+        var headerTextY = 4;
+        if (round) {
+            headerTextY = margin / 4;
+            if (headerTextY < 4) {
+                headerTextY = 4;
+            }
+        }
+        var headerH = lineH + headerTextY + 4;
+        var footerH = lineH + 6;
+        var contentTop = headerH + 4;
+        var contentBottom = height - footerH;
+
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.clear();
+        dc.setColor(Graphics.COLOR_DK_BLUE, Graphics.COLOR_DK_BLUE);
+        dc.fillRectangle(0, 0, width, headerH);
+
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(margin, headerTextY, font, "GROK", Graphics.TEXT_JUSTIFY_LEFT);
+
+        var statusColor = Graphics.COLOR_LT_GRAY;
+        if (tone == 1) {
+            statusColor = Graphics.COLOR_BLUE;
+        } else if (tone == 2) {
+            statusColor = Graphics.COLOR_YELLOW;
+        } else if (tone == 3) {
+            statusColor = Graphics.COLOR_RED;
+        }
+        dc.setColor(statusColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(width - margin, headerTextY, font, status, Graphics.TEXT_JUSTIFY_RIGHT);
+
+        var textWidth = width - (margin * 2);
+        if (textWidth < 40) {
+            textWidth = 40;
+        }
+        var dirty = lineWidth != textWidth;
+        if (!(lineSource instanceof String) || !lineSource.equals(answer)) {
+            dirty = true;
+        }
+        if (dirty) {
+            lines = wrapText(dc, answer, font, textWidth);
+            lineSource = answer;
+            lineWidth = textWidth;
+        }
+
+        var showPrompt = promptText != null && promptText.length() > 0;
+        var textTop = contentTop;
+        if (showPrompt) {
+            textTop += lineH;
+        }
+        var visible = (contentBottom - textTop) / lineH;
+        if (visible < 1) {
+            visible = 1;
+        }
+        var maxScroll = lines.size() - visible;
+        if (maxScroll < 0) {
+            maxScroll = 0;
+        }
+        if (scroll > maxScroll) {
+            scroll = maxScroll;
+        }
+
+        var y = contentTop;
+        if (showPrompt) {
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(margin, y, font, fitLine(dc, "You: " + promptText, font, textWidth), Graphics.TEXT_JUSTIFY_LEFT);
+            y += lineH;
+        }
+
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        var index = scroll;
+        while (index < lines.size() && (y + lineH) <= contentBottom) {
+            dc.drawText(margin, y, font, lines[index], Graphics.TEXT_JUSTIFY_LEFT);
+            y += lineH;
+            index += 1;
+        }
+
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        var hint = "START type   MENU";
+        if (listening) {
+            hint = "START send   BACK cancel";
+        } else if (index < lines.size()) {
+            hint = "UP/DOWN more   MENU";
+        }
+        dc.drawText(width / 2, height - footerH + 2, font, fitLine(dc, hint, font, textWidth), Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    function fitLine(dc, text, font, maxWidth) {
+        if (dc.getTextWidthInPixels(text, font) <= maxWidth) {
+            return text;
+        }
+        var clipped = text;
+        while (clipped.length() > 1 && dc.getTextWidthInPixels(clipped + "...", font) > maxWidth) {
+            clipped = clipped.substring(0, clipped.length() - 1);
+        }
+        return clipped + "...";
+    }
+
+    function wrapText(dc, text, font, maxWidth) {
+        var wrapped = [];
+        if (!(text instanceof String) || text.length() == 0) {
+            wrapped.add("");
+            return wrapped;
+        }
+        var paragraph = "";
+        var count = text.length();
+        for (var i = 0; i <= count; i += 1) {
+            var atEnd = i == count;
+            var ch = atEnd ? "\n" : text.substring(i, i + 1);
+            if (ch.equals("\r")) {
+                continue;
+            }
+            if (!ch.equals("\n")) {
+                paragraph += ch;
+                continue;
+            }
+            if (!(atEnd && paragraph.length() == 0)) {
+                wrapParagraph(dc, paragraph, font, maxWidth, wrapped);
+            }
+            paragraph = "";
+        }
+        if (wrapped.size() == 0) {
+            wrapped.add("");
+        }
+        return wrapped;
+    }
+
+    function wrapParagraph(dc, paragraph, font, maxWidth, wrapped) {
+        if (paragraph.length() == 0) {
+            wrapped.add("");
+            return;
+        }
+        var line = "";
+        var word = "";
+        var count = paragraph.length();
+        for (var i = 0; i <= count; i += 1) {
+            var atEnd = i == count;
+            var ch = atEnd ? " " : paragraph.substring(i, i + 1);
+            if (!ch.equals(" ")) {
+                word += ch;
+                continue;
+            }
+            if (word.length() == 0) {
+                continue;
+            }
+            if (dc.getTextWidthInPixels(word, font) > maxWidth) {
+                if (line.length() > 0) {
+                    wrapped.add(line);
+                    line = "";
+                }
+                addHardBreak(dc, word, font, maxWidth, wrapped);
+                word = "";
+                continue;
+            }
+            var trial = line.length() == 0 ? word : line + " " + word;
+            if (dc.getTextWidthInPixels(trial, font) > maxWidth && line.length() > 0) {
+                wrapped.add(line);
+                line = word;
+            } else {
+                line = trial;
+            }
+            word = "";
+        }
+        if (line.length() > 0) {
+            wrapped.add(line);
+        }
+    }
+
+    function addHardBreak(dc, word, font, maxWidth, wrapped) {
+        var chunk = "";
+        var count = word.length();
+        for (var i = 0; i < count; i += 1) {
+            var next = chunk + word.substring(i, i + 1);
+            if (chunk.length() > 0 && dc.getTextWidthInPixels(next, font) > maxWidth) {
+                wrapped.add(chunk);
+                chunk = word.substring(i, i + 1);
+            } else {
+                chunk = next;
+            }
+        }
+        if (chunk.length() > 0) {
+            wrapped.add(chunk);
+        }
+    }
+
+}

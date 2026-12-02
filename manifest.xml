@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
+    <!--
+      minApiLevel 6.0.3 is required for JSON POST bodies and the microphone.
+      Add your watch's device id from %APPDATA%\Garmin\ConnectIQ\Devices
+      if it is not listed. The id is the folder name.
+    -->
+    <iq:application
+        entry="GrokApp"
+        id="c4e8a1d2-7b63-4f05-9e2a-6d8b0f15a7c3"
+        type="watch-app"
+        name="@Strings.AppName"
+        launcherIcon="@Drawables.LauncherIcon"
+        minApiLevel="6.0.3"
+        version="1.0.0">
+
+        <iq:products>
+            <iq:product id="enduro3"/>
+            <iq:product id="fenix843mm"/>
+            <iq:product id="fenix847mm"/>
+            <iq:product id="fenix8pro47mm"/>
+            <iq:product id="fenix8solar47mm"/>
+            <iq:product id="fenix8solar51mm"/>
+            <iq:product id="fenixe"/>
+            <iq:product id="fr57042mm"/>
+            <iq:product id="fr57047mm"/>
+            <iq:product id="fr970"/>
+            <iq:product id="venux1"/>
+            <iq:product id="vivoactive6"/>
+        </iq:products>
+
+        <iq:permissions>
+            <iq:uses-permission id="Communications"/>
+            <iq:uses-permission id="AudioInput"/>
+        </iq:permissions>
+
+        <iq:languages>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>

@@ -1,0 +1,25 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <setting propertyKey="@Properties.apiKey" title="@Strings.ApiKeyTitle" prompt="@Strings.ApiKeyPrompt" helpUrl="https://console.x.ai">
+        <settingConfig type="password"/>
+    </setting>
+
+    <setting propertyKey="@Properties.systemPrompt" title="@Strings.SystemPromptTitle" prompt="@Strings.SystemPromptPrompt">
+        <settingConfig type="alphaNumeric"/>
+    </setting>
+
+    <setting propertyKey="@Properties.maxTokens" title="@Strings.MaxTokensTitle" prompt="@Strings.MaxTokensPrompt">
+        <settingConfig type="numeric"/>
+    </setting>
+
+    <setting propertyKey="@Properties.reasoning" title="@Strings.ReasoningTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ReasoningOff</listEntry>
+            <listEntry value="1">@Strings.ReasoningLow</listEntry>
+            <listEntry value="2">@Strings.ReasoningMedium</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.language" title="@Strings.LanguageTitle" prompt="@Strings.LanguagePrompt">
+        <settingConfig type="alphaNumeric" maxLength="8"/>
+    </setting>
+</settings>
