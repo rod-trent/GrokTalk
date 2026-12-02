@@ -1,0 +1,12 @@
+---
+description: Commit and push this repo on main. Do not open pull requests.
+alwaysApply: true
+---
+
+# Commit and push to main
+
+When the user asks to save, commit, or publish work in this repo, commit on `main` and push to `origin/main`.
+
+Do not create a pull request, and do not leave the work only on a feature branch. A feature branch is fine while editing, but land the result on `main` before you finish.
+
+Do not force-push. Do not commit secrets: `api_key.txt`, `source/LocalKey.mc`, `developer_key.der`, and `developer_key.pem`.
