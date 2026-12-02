@@ -10,8 +10,16 @@ class GrokDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onSelect() {
+        if (view.speaking) {
+            view.session.haltSpeech();
+            view.setStatus("Ready", 0);
+        }
         if (view.listening) {
             view.session.finishVoice();
+            return true;
+        }
+        if (!view.session.hasKey()) {
+            view.openKeyPicker();
             return true;
         }
         view.openPromptPicker();
@@ -27,6 +35,10 @@ class GrokDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onMenu() {
+        if (view.speaking) {
+            view.session.haltSpeech();
+            view.setStatus("Ready", 0);
+        }
         if (view.listening) {
             view.session.cancelVoice();
             return true;
@@ -38,6 +50,11 @@ class GrokDelegate extends WatchUi.BehaviorDelegate {
     function onBack() {
         if (view.listening) {
             view.session.cancelVoice();
+            return true;
+        }
+        if (view.speaking) {
+            view.session.haltSpeech();
+            view.setStatus("Ready", 0);
             return true;
         }
         return false;

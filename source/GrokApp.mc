@@ -18,8 +18,12 @@ class GrokApp extends Application.AppBase {
         return [view, new GrokDelegate(view)];
     }
 
-    // Phone settings sync on their own. The next request reads them.
     function onSettingsChanged() {
+        var current = WatchUi.getCurrentView();
+        if (current instanceof Array && current[0] instanceof GrokView) {
+            current[0].onPhoneSettings();
+            return;
+        }
         WatchUi.requestUpdate();
     }
 

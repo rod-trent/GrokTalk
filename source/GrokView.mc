@@ -19,13 +19,20 @@ class GrokView extends WatchUi.View {
     var actionTimer;
     var restored;
     var pickerOpen;
+    var speaking;
 
     function initialize() {
         View.initialize();
+        speaking = false;
         session = new GrokSession(self);
         status = "Ready";
         tone = 0;
-        answer = "Uses your xAI API key.\n\nSTART types a prompt.\nMENU speaks, or sets the key.";
+        if (session.hasKey()) {
+            status = "Key ready";
+            answer = "Key ready.\n\nPress START to ask.\nReplies play on the speaker.";
+        } else {
+            answer = "Connect IQ has no settings for a sideloaded app.\n\nPut the key in api_key.txt on the PC and reinstall.";
+        }
         promptText = "";
         listening = false;
         scroll = 0;
@@ -42,7 +49,7 @@ class GrokView extends WatchUi.View {
         if (!restored) {
             restored = true;
             if (!session.restoreLast() && !session.hasKey()) {
-                showAnswer("Add your Grok API key.\n\nMENU > API key on the watch,\nor paste it in Garmin Connect\nunder Connect IQ settings.");
+                showAnswer("Connect IQ has no settings for a sideloaded app.\n\nPut the key in api_key.txt on the PC and reinstall.");
             }
         }
         if (pendingAction != null && actionTimer == null) {
@@ -114,6 +121,15 @@ class GrokView extends WatchUi.View {
         );
     }
 
+    function onPhoneSettings() {
+        if (session.hasKey()) {
+            setStatus("Key ready", 0);
+            showAnswer("Key ready.\n\nPress START to ask.\nReplies play on the speaker.");
+            return;
+        }
+        WatchUi.requestUpdate();
+    }
+
     function onPickerCancel() {
         pickerOpen = false;
     }
@@ -178,34 +194,29 @@ class GrokView extends WatchUi.View {
     function onUpdate(dc) {
         var width = dc.getWidth();
         var height = dc.getHeight();
-        var margin = 8;
-        var round = false;
         var device = System.getDeviceSettings();
-        if (device.screenShape == System.SCREEN_SHAPE_ROUND || device.screenShape == System.SCREEN_SHAPE_SEMI_ROUND) {
-            round = true;
-            margin = width / 8;
-        }
+        var round = device.screenShape == System.SCREEN_SHAPE_ROUND || device.screenShape == System.SCREEN_SHAPE_SEMI_ROUND;
         var font = Graphics.FONT_TINY;
         var lineH = dc.getFontHeight(font);
-        var headerTextY = 4;
+        // Square inscribed in the circle. Text in this box stays on the glass.
+        var box = width - 16;
         if (round) {
-            headerTextY = margin / 4;
-            if (headerTextY < 4) {
-                headerTextY = 4;
+            box = (width * 68) / 100;
+            if (height < width) {
+                box = (height * 68) / 100;
             }
         }
-        var headerH = lineH + headerTextY + 4;
-        var footerH = lineH + 6;
-        var contentTop = headerH + 4;
-        var contentBottom = height - footerH;
+        var left = (width - box) / 2;
+        var top = round ? (height - box) / 2 : 6;
+        var textWidth = box;
+        if (textWidth < 40) {
+            textWidth = 40;
+        }
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        dc.setColor(Graphics.COLOR_DK_BLUE, Graphics.COLOR_DK_BLUE);
-        dc.fillRectangle(0, 0, width, headerH);
-
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(margin, headerTextY, font, "GrokTalk", Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(width / 2, top, font, "GrokTalk", Graphics.TEXT_JUSTIFY_CENTER);
 
         var statusColor = Graphics.COLOR_LT_GRAY;
         if (tone == 1) {
@@ -216,12 +227,10 @@ class GrokView extends WatchUi.View {
             statusColor = Graphics.COLOR_RED;
         }
         dc.setColor(statusColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width - margin, headerTextY, font, status, Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(width / 2, top + lineH, font, fitLine(dc, status, font, textWidth), Graphics.TEXT_JUSTIFY_CENTER);
 
-        var textWidth = width - (margin * 2);
-        if (textWidth < 40) {
-            textWidth = 40;
-        }
+        var contentTop = top + (lineH * 2) + 8;
+        var contentBottom = (round ? top + box : height - 4) - lineH;
         var dirty = lineWidth != textWidth;
         if (!(lineSource instanceof String) || !lineSource.equals(answer)) {
             dirty = true;
@@ -252,26 +261,30 @@ class GrokView extends WatchUi.View {
         var y = contentTop;
         if (showPrompt) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(margin, y, font, fitLine(dc, "You: " + promptText, font, textWidth), Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(left, y, font, fitLine(dc, "You: " + promptText, font, textWidth), Graphics.TEXT_JUSTIFY_LEFT);
             y += lineH;
         }
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var index = scroll;
         while (index < lines.size() && (y + lineH) <= contentBottom) {
-            dc.drawText(margin, y, font, lines[index], Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(left, y, font, lines[index], Graphics.TEXT_JUSTIFY_LEFT);
             y += lineH;
             index += 1;
         }
 
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
-        var hint = "START type   MENU";
-        if (listening) {
+        var hint = round ? "START type   Hold UP" : "START type   MENU";
+        if (!session.hasKey()) {
+            hint = "Then sync this watch";
+        } else if (listening) {
             hint = "START send   BACK cancel";
+        } else if (speaking) {
+            hint = "BACK stops the voice";
         } else if (index < lines.size()) {
-            hint = "UP/DOWN more   MENU";
+            hint = round ? "UP or DOWN for more" : "UP/DOWN more   MENU";
         }
-        dc.drawText(width / 2, height - footerH + 2, font, fitLine(dc, hint, font, textWidth), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(width / 2, contentBottom, font, fitLine(dc, hint, font, textWidth), Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     function fitLine(dc, text, font, maxWidth) {

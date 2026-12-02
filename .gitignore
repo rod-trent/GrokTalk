@@ -1,6 +1,8 @@
 bin/
 developer_key.der
 developer_key.pem
+api_key.txt
+source/LocalKey.mc
 *.prg
 *.iq
 *.debug.xml
