@@ -6,10 +6,13 @@ The key stays in the watch app settings. Nothing in this project contains a key.
 
 ## What you can do
 
-- Type a prompt with the watch keyboard (`START`, or MENU > Type).
-- Speak a prompt on watches that expose the microphone (`MENU` > Speak). The watch records a few seconds of audio, Grok transcribes it, then Grok answers.
+- Type a prompt with the watch keyboard (`START`, or hold UP > Type).
+- Speak a prompt (`hold UP` > Speak). The watch shows a meter while it hears you, transcribes the clip, then answers. The opening sentence plays on the speaker, then the watch listens once more for a follow-up.
+- Ask about today from the menu: Recovery, Last activity, Eat, Today's effort, or Ask about today. Those prompts include steps, distance, calories, floors, active minutes, stress, respiration, recovery time, heart rate, Body Battery, and your latest activities.
+- Read the last answer in the glance loop, or place the GrokTalk complication on a watch face.
+- After a workout is saved, the watch requests a two-sentence debrief when it can reach the phone or Wi-Fi.
 - Read the answer on the watch. UP/DOWN or a swipe scrolls it.
-- Keep a short conversation. MENU > New chat clears it.
+- Hold UP > New chat clears the conversation.
 
 The phone's Garmin Connect app has to be running, or the watch has to be on Wi-Fi. The watch sends the request through that link.
 
@@ -64,13 +67,13 @@ The simulator has no real microphone. Type a prompt there. Voice has to be tried
 
 ## 5. Enter the key
 
-The phone keyboard is the comfortable way to paste a long key:
+A sideloaded app has no Connect IQ settings page. For a personal install, put the key on one line in `api_key.txt` (this file is gitignored) and rebuild. For a Connect IQ beta or store install, paste it on the phone:
 
-1. Open Garmin Connect on the phone, select the watch, then Connect IQ settings for GrokTalk.
+1. Open Garmin Connect, select the watch, then Connect IQ settings for GrokTalk.
 2. Paste the key into **Grok API key**.
 3. Sync the watch.
 
-You can also enter it on the watch with MENU > API key. A key saved on the watch wins over the phone setting. Enter an empty key on the watch to clear that override.
+A key pasted in Garmin Connect is the one the app uses. Hold UP > API key still works on the watch when the phone setting is empty.
 
 If the first answer says `reasoning_effort` is not recognized, set **Reasoning** to **Off** in the phone settings and sync again.
 
@@ -83,8 +86,18 @@ If the first answer says `reasoning_effort` is not recognized, set **Reasoning**
 | Control | Action |
 | --- | --- |
 | START | Type a prompt. While listening, START sends the recording. |
-| MENU | Type, Speak, New chat, API key, Model. |
-| BACK | Leave the app. While listening, BACK cancels. |
+| Hold UP | Type, Speak, today questions, New chat, API key, Model. |
+| BACK | Leave the app. While listening or speaking, BACK cancels. |
 | UP / DOWN | Scroll the answer. |
 
-Speak, wait until the watch shows the words it heard, then read the answer. If it misheard you, MENU > Type and correct it.
+After a spoken reply, the watch listens once for a follow-up. Stay quiet and it returns to the answer. Press BACK to stop.
+
+## Connect IQ beta
+
+The package for other people is built with no personal key:
+
+```powershell
+.\build.ps1 -Store -Export
+```
+
+That writes `bin\GrokTalk.iq`. Upload it as a beta at [apps.garmin.com](https://apps.garmin.com) after signing in with a Connect IQ developer account. The privacy policy for the listing is [PRIVACY.md](PRIVACY.md). Testers install from Connect IQ, then paste their own xAI key in the phone settings.

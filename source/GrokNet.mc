@@ -8,6 +8,7 @@ import Toybox.Timer;
 // Chat Completions is used on purpose. The Responses API JSON is large
 // enough to exceed the watch-to-phone size limit on a short answer.
 
+(:glance :background)
 class JsonUtil {
 
     static function trim(text) {
@@ -125,6 +126,8 @@ class GrokSession {
     var speechHeard;
     var speechHooked;
     var lastSamples;
+    var includeToday;
+    var followListen;
 
     function initialize(owner) {
         view = owner;
@@ -138,6 +141,8 @@ class GrokSession {
         speechHeard = false;
         speechHooked = false;
         lastSamples = null;
+        includeToday = false;
+        followListen = false;
         pendingUser = "";
         listening = false;
         sendWhenComplete = false;
@@ -172,21 +177,7 @@ class GrokSession {
     }
 
     function apiKey() {
-        var watchKey = "";
-        var stored = Application.Storage.getValue("apiKey");
-        if (stored instanceof String) {
-            watchKey = JsonUtil.trim(stored);
-        }
-        var phoneKey = "";
-        var prop = Application.Properties.getValue("apiKey");
-        if (prop instanceof String) {
-            phoneKey = JsonUtil.trim(prop);
-        }
-        // A key pasted in Garmin Connect wins. The watch keyboard is only a fallback.
-        if (phoneKey.length() > 10) {
-            return phoneKey;
-        }
-        return watchKey;
+        return GrokKeys.current();
     }
 
     function model() {
@@ -327,6 +318,13 @@ class GrokSession {
             return;
         }
         prompt = JsonUtil.clip(prompt, 300);
+        if (includeToday) {
+            includeToday = false;
+            var today = GrokToday.line();
+            if (today.length() > 0) {
+                prompt = JsonUtil.clip(prompt + " Today on this watch: " + today, 700);
+            }
+        }
         pendingUser = prompt;
         view.promptText = prompt;
         view.setStatus("Thinking", 1);
@@ -424,6 +422,12 @@ class GrokSession {
         Application.Storage.setValue("history", turns);
         Application.Storage.setValue("lastPrompt", JsonUtil.clip(userText, 180));
         Application.Storage.setValue("lastAnswer", JsonUtil.clip(reply, 500));
+        GrokFace.publish(reply);
+    }
+
+    function askToday(text) {
+        includeToday = true;
+        ask(text);
     }
 
     function extractReply(data) {
@@ -524,7 +528,9 @@ class GrokSession {
     }
 
     function startVoice() {
+        var keepFollow = followListen;
         haltSpeech();
+        followListen = keepFollow;
         if (busy) {
             view.setStatus("Still working", 1);
             return;
@@ -587,9 +593,13 @@ class GrokSession {
             sendWhenComplete = false;
             listening = true;
             view.listening = true;
-            view.promptText = "";
+            if (!followListen) {
+                view.promptText = "";
+                view.showAnswer("Speak now.");
+            } else {
+                view.setStatus("Your turn", 2);
+            }
             view.noteAudio(1);
-            view.showAnswer("Speak now.");
             view.startHearPulse();
             Audio.Capture.start();
             listenTimer = new Timer.Timer();
@@ -613,7 +623,30 @@ class GrokSession {
 
     function onListenTimeout() {
         listenTimer = null;
+        if (followListen && (audio == null || audio.size() < 200)) {
+            quietListenEnd();
+            return;
+        }
         finishVoice();
+    }
+
+    function quietListenEnd() {
+        followListen = false;
+        listening = false;
+        view.listening = false;
+        view.stopHearPulse();
+        sendWhenComplete = false;
+        stopTimer();
+        try {
+            if (captureReady) {
+                Audio.Capture.stop();
+            }
+        } catch (ex) {
+            System.println(ex);
+        }
+        audio = null;
+        lastSamples = null;
+        view.setStatus("Ready", 0);
     }
 
     // Stop on a timer so onData never calls stop() on the capture that invoked it.
@@ -644,6 +677,7 @@ class GrokSession {
         if (!listening && audio == null) {
             return;
         }
+        followListen = false;
         listening = false;
         view.listening = false;
         view.stopHearPulse();
@@ -746,6 +780,7 @@ class GrokSession {
     }
 
     function sendAudio() {
+        followListen = false;
         if (audio == null) {
             return;
         }
@@ -830,6 +865,7 @@ class GrokSession {
             view.setStatus("Ready", 0);
             return;
         }
+        followListen = true;
         speechText = reply;
         speechLimit = 80;
         speechJson = false;
@@ -840,6 +876,7 @@ class GrokSession {
     }
 
     function haltSpeech() {
+        followListen = false;
         var wasSpeaking = view.speaking;
         speechId += 1;
         speechHeard = false;
@@ -856,6 +893,11 @@ class GrokSession {
         } catch (ex) {
             System.println(ex);
         }
+    }
+
+    function startFollowUp() {
+        followListen = true;
+        startVoice();
     }
 
     function requestSpeech() {
@@ -888,6 +930,7 @@ class GrokSession {
             Communications.makeWebRequest(GrokSession.TTS_URL, null, options, method(:onSpeech));
         } catch (ex) {
             busy = false;
+            followListen = false;
             view.speaking = false;
             System.println(ex);
             view.setStatus("Ready", 0);
@@ -943,6 +986,7 @@ class GrokSession {
     }
 
     function endSpeech(message, tone) {
+        followListen = false;
         view.speaking = false;
         speechAudio = null;
         view.setStatus(message, tone);
@@ -1007,6 +1051,10 @@ class GrokSession {
             speechHeard = false;
             speechAudio = null;
             view.speaking = false;
+            if (followListen) {
+                startFollowUp();
+                return;
+            }
             view.setStatus("Ready", 0);
         }
     }

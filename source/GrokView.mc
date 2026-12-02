@@ -80,6 +80,16 @@ class GrokView extends WatchUi.View {
             openKeyPicker();
         } else if (action == :model) {
             openModelPicker();
+        } else if (action == :recovery) {
+            session.askToday("How recovered am I right now, and what should I do next?");
+        } else if (action == :last) {
+            session.askToday("Summarize my most recent activity and what it says about my training.");
+        } else if (action == :eat) {
+            session.askToday("What should I eat after my latest workout?");
+        } else if (action == :effort) {
+            session.askToday("Explain my pace and effort today in plain language.");
+        } else if (action == :today) {
+            openTodayPicker();
         }
     }
 
@@ -98,6 +108,18 @@ class GrokView extends WatchUi.View {
         WatchUi.pushView(
             new WatchUi.TextPicker(seed),
             new GrokTextDelegate(self, 0),
+            WatchUi.SLIDE_IMMEDIATE
+        );
+    }
+
+    function openTodayPicker() {
+        if (pickerOpen) {
+            return;
+        }
+        pickerOpen = true;
+        WatchUi.pushView(
+            new WatchUi.TextPicker(""),
+            new GrokTextDelegate(self, 3),
             WatchUi.SLIDE_IMMEDIATE
         );
     }
@@ -152,6 +174,12 @@ class GrokView extends WatchUi.View {
             WatchUi.requestUpdate();
             return;
         }
+        if (mode == 3) {
+            if (text instanceof String && text.length() > 0) {
+                session.askToday(text);
+            }
+            return;
+        }
         if (changed || (text instanceof String && text.length() > 0)) {
             session.ask(text);
         }
@@ -161,6 +189,11 @@ class GrokView extends WatchUi.View {
         var menu = new WatchUi.Menu2({:title => "GrokTalk"});
         menu.addItem(new WatchUi.MenuItem("Type", "Keyboard", :type, null));
         menu.addItem(new WatchUi.MenuItem("Speak", "Microphone", :speak, null));
+        menu.addItem(new WatchUi.MenuItem("Recovery", "Uses today's stats", :recovery, null));
+        menu.addItem(new WatchUi.MenuItem("Last activity", "Uses today's stats", :last, null));
+        menu.addItem(new WatchUi.MenuItem("Eat", "After the workout", :eat, null));
+        menu.addItem(new WatchUi.MenuItem("Today's effort", "Pace and load", :effort, null));
+        menu.addItem(new WatchUi.MenuItem("Ask about today", "Your question plus stats", :today, null));
         menu.addItem(new WatchUi.MenuItem("New chat", "Clear history", :clear, null));
         menu.addItem(new WatchUi.MenuItem("API key", session.keyHint(), :key, null));
         menu.addItem(new WatchUi.MenuItem("Model", session.model(), :model, null));
